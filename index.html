@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>麻雀 練習台</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;700;900&family=Zen+Antique&display=swap');
+
+  :root {
+    --felt: #1a4a2e;
+    --felt-light: #225c38;
+    --felt-dark: #112e1c;
+    --ivory: #f5f0e8;
+    --ivory-dark: #e8e0cc;
+    --gold: #c9a84c;
+    --gold-light: #e8c96a;
+    --red: #c0392b;
+    --shadow: rgba(0,0,0,0.5);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--felt-dark);
+    font-family: 'Noto Serif JP', serif;
+    color: var(--ivory);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 12px;
+    background-image:
+      radial-gradient(ellipse at 20% 20%, rgba(34,92,56,0.4) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 80%, rgba(17,46,28,0.6) 0%, transparent 60%);
+  }
+
+  h1 {
+    font-family: 'Zen Antique', serif;
+    font-size: 2rem;
+    letter-spacing: 0.3em;
+    color: var(--gold);
+    text-shadow: 0 2px 12px rgba(201,168,76,0.4);
+    margin-bottom: 6px;
+  }
+
+  .subtitle {
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    color: rgba(245,240,232,0.5);
+    margin-bottom: 28px;
+  }
+
+  /* ── 卓 ── */
+  .table {
+    background: var(--felt);
+    border-radius: 20px;
+    padding: 28px 24px;
+    width: 100%;
+    max-width: 780px;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.05);
+    border: 1px solid rgba(201,168,76,0.15);
+  }
+
+  .section-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.25em;
+    color: var(--gold);
+    opacity: 0.7;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+
+  /* ── 山牌カウンター ── */
+  .wall-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid rgba(201,168,76,0.15);
+  }
+
+  .wall-count {
+    font-size: 0.85rem;
+    color: var(--ivory-dark);
+  }
+
+  .wall-count span {
+    color: var(--gold);
+    font-weight: 700;
+    font-size: 1.1rem;
+  }
+
+  /* ── 状態バッジ ── */
+  .status-badge {
+    padding: 5px 16px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+    font-weight: 700;
+    transition: all 0.3s ease;
+    background: rgba(0,0,0,0.3);
+    color: rgba(245,240,232,0.4);
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .status-badge.tenpai {
+    background: rgba(201,168,76,0.2);
+    color: var(--gold-light);
+    border-color: var(--gold);
+    box-shadow: 0 0 12px rgba(201,168,76,0.3);
+    animation: pulse-gold 1.5s ease infinite;
+  }
+  .status-badge.agari {
+    background: rgba(192,57,43,0.25);
+    color: #ff7b6b;
+    border-color: var(--red);
+    box-shadow: 0 0 20px rgba(192,57,43,0.5);
+    animation: pulse-red 0.8s ease infinite;
+  }
+
+  @keyframes pulse-gold {
+    0%,100% { box-shadow: 0 0 12px rgba(201,168,76,0.3); }
+    50%      { box-shadow: 0 0 24px rgba(201,168,76,0.6); }
+  }
+  @keyframes pulse-red {
+    0%,100% { box-shadow: 0 0 20px rgba(192,57,43,0.5); }
+    50%      { box-shadow: 0 0 36px rgba(192,57,43,0.9); }
+  }
+
+  /* ── 牌 ── */
+  .tile {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 58px;
+    background: linear-gradient(160deg, #faf6ee 0%, var(--ivory-dark) 100%);
+    border-radius: 5px;
+    cursor: pointer;
+    position: relative;
+    box-shadow: 0 3px 0 #b8a878, 0 4px 8px rgba(0,0,0,0.4);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+    border: 1px solid rgba(0,0,0,0.12);
+    user-select: none;
+    flex-shrink: 0;
+  }
+  .tile:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 9px 0 #b8a878, 0 12px 16px rgba(0,0,0,0.4);
+  }
+  .tile.selected {
+    transform: translateY(-12px);
+    box-shadow: 0 14px 0 #8a7040, 0 16px 20px rgba(0,0,0,0.5);
+    background: linear-gradient(160deg, #fff9e8 0%, #f0e8c8 100%);
+  }
+  .tile.tsumo-tile {
+    border: 2px solid var(--gold);
+    box-shadow: 0 3px 0 #8a7040, 0 4px 8px rgba(0,0,0,0.4), 0 0 10px rgba(201,168,76,0.4);
+  }
+
+  .tile-main {
+    font-size: 1.4rem;
+    line-height: 1;
+    color: #1a1a1a;
+  }
+  .tile-main.red { color: var(--red); }
+  .tile-sub {
+    font-size: 0.55rem;
+    color: #888;
+    letter-spacing: 0;
+    margin-top: 1px;
+  }
+  .tile-aka {
+    position: absolute;
+    top: 2px;
+    right: 3px;
+    font-size: 0.45rem;
+    color: var(--red);
+    font-weight: 900;
+    line-height: 1;
+  }
+
+  /* ── 手牌エリア ── */
+  .hand-area {
+    margin-bottom: 24px;
+  }
+
+  .hand-tiles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-height: 64px;
+    align-items: flex-end;
+  }
+
+  .hand-divider {
+    width: 2px;
+    height: 58px;
+    background: rgba(201,168,76,0.3);
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  /* ── 捨て牌エリア ── */
+  .discard-area {
+    margin-bottom: 24px;
+  }
+
+  .discard-tiles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-height: 40px;
+  }
+
+  .discard-tile {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 42px;
+    background: linear-gradient(160deg, #e8e2d4 0%, #d8d0bc 100%);
+    border-radius: 3px;
+    box-shadow: 0 2px 0 #a09060, 0 3px 5px rgba(0,0,0,0.35);
+    border: 1px solid rgba(0,0,0,0.1);
+    flex-shrink: 0;
+  }
+  .discard-tile .tile-main { font-size: 1.0rem; color: #444; }
+  .discard-tile .tile-main.red { color: var(--red); }
+  .discard-tile .tile-sub { font-size: 0.45rem; color: #999; }
+
+  /* ── ボタン ── */
+  .controls {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    padding: 10px 22px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-family: 'Noto Serif JP', serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    transition: all 0.15s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn:disabled { opacity: 0.35; cursor: default; }
+
+  .btn-tsumo {
+    background: linear-gradient(135deg, var(--gold) 0%, #a8782c 100%);
+    color: #1a1200;
+    box-shadow: 0 3px 0 #7a5010, 0 5px 12px rgba(0,0,0,0.3);
+  }
+  .btn-tsumo:not(:disabled):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 0 #7a5010, 0 8px 18px rgba(0,0,0,0.4);
+  }
+  .btn-tsumo:not(:disabled):active { transform: translateY(1px); box-shadow: 0 1px 0 #7a5010; }
+
+  .btn-discard {
+    background: linear-gradient(135deg, #4a7a5a 0%, #2e5a3e 100%);
+    color: var(--ivory);
+    box-shadow: 0 3px 0 #1a3a24, 0 5px 12px rgba(0,0,0,0.3);
+  }
+  .btn-discard:not(:disabled):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 0 #1a3a24, 0 8px 18px rgba(0,0,0,0.4);
+  }
+  .btn-discard:not(:disabled):active { transform: translateY(1px); box-shadow: 0 1px 0 #1a3a24; }
+
+  .btn-reset {
+    background: rgba(0,0,0,0.3);
+    color: rgba(245,240,232,0.6);
+    border: 1px solid rgba(255,255,255,0.1);
+    box-shadow: none;
+  }
+  .btn-reset:hover { background: rgba(0,0,0,0.5); color: var(--ivory); }
+
+  .btn-riichi {
+    background: linear-gradient(135deg, #8b2020 0%, #5a1010 100%);
+    color: var(--ivory);
+    box-shadow: 0 3px 0 #3a0808, 0 5px 12px rgba(0,0,0,0.3);
+  }
+  .btn-riichi:not(:disabled):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 0 #3a0808, 0 8px 18px rgba(0,0,0,0.4);
+  }
+  .btn-riichi.active {
+    background: linear-gradient(135deg, var(--red) 0%, #8b2020 100%);
+    box-shadow: 0 3px 0 #5a1010, 0 0 16px rgba(192,57,43,0.5);
+  }
+
+  /* ── あがり演出 ── */
+  .agari-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+  }
+  .agari-overlay.show { display: flex; }
+
+  .agari-box {
+    background: linear-gradient(135deg, #1a1a0a 0%, #2a2010 100%);
+    border: 2px solid var(--gold);
+    border-radius: 16px;
+    padding: 40px 60px;
+    text-align: center;
+    box-shadow: 0 0 60px rgba(201,168,76,0.5);
+    animation: agari-pop 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  }
+
+  @keyframes agari-pop {
+    from { transform: scale(0.5); opacity: 0; }
+    to   { transform: scale(1); opacity: 1; }
+  }
+
+  .agari-kanji {
+    font-family: 'Zen Antique', serif;
+    font-size: 5rem;
+    color: var(--gold-light);
+    text-shadow: 0 0 30px rgba(201,168,76,0.8);
+    line-height: 1;
+    margin-bottom: 16px;
+  }
+
+  .agari-yaku {
+    color: var(--ivory-dark);
+    font-size: 1rem;
+    margin-bottom: 24px;
+    line-height: 1.8;
+  }
+
+  .btn-close-agari {
+    padding: 10px 32px;
+    background: var(--gold);
+    color: #1a1200;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: 'Noto Serif JP', serif;
+    font-weight: 700;
+    font-size: 0.9rem;
+  }
+
+  /* ── ヒント ── */
+  .hint {
+    font-size: 0.72rem;
+    color: rgba(245,240,232,0.35);
+    margin-top: 10px;
+    letter-spacing: 0.05em;
+  }
+
+  @media (max-width: 500px) {
+    .tile { width: 36px; height: 48px; }
+    .tile-main { font-size: 1.1rem; }
+    h1 { font-size: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<h1>麻　雀</h1>
+<p class="subtitle">MAHJONG PRACTICE</p>
+
+<div class="table">
+  <!-- 上部情報 -->
+  <div class="wall-info">
+    <div class="wall-count">山牌：<span id="wallCount">0</span>枚</div>
+    <div class="status-badge" id="statusBadge">待機中</div>
+  </div>
+
+  <!-- 手牌 -->
+  <div class="hand-area">
+    <div class="section-label">手牌</div>
+    <div class="hand-tiles" id="handTiles"></div>
+    <div class="hint" id="hint">「ツモ」ボタンで牌を引いてください</div>
+  </div>
+
+  <!-- 捨て牌 -->
+  <div class="discard-area">
+    <div class="section-label">捨て牌</div>
+    <div class="discard-tiles" id="discardTiles"></div>
+  </div>
+
+  <!-- 操作ボタン -->
+  <div class="controls">
+    <button class="btn btn-tsumo" id="btnTsumo" onclick="tsumo()">ツモ</button>
+    <button class="btn btn-discard" id="btnDiscard" disabled onclick="discard()">捨てる</button>
+    <button class="btn btn-riichi" id="btnRiichi" disabled onclick="riichi()">リーチ</button>
+    <button class="btn btn-reset" onclick="resetGame()">最初から</button>
+  </div>
+</div>
+
+<!-- あがり演出 -->
+<div class="agari-overlay" id="agariOverlay">
+  <div class="agari-box">
+    <div class="agari-kanji">和了</div>
+    <div class="agari-yaku" id="agariYaku"></div>
+    <button class="btn-close-agari" onclick="closeAgari()">続ける</button>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────
+//  牌の定義
+// ─────────────────────────────────────────
+const TILES = [];
+
+// 数牌（三人麻雀：萬子は1と9のみ、各5は赤ドラ）
+const suits = [
+  { name: '萬', emoji: '万', color: 'red' },
+  { name: '筒', emoji: '筒', color: 'black' },
+  { name: '索', emoji: '索', color: 'black' },
+];
+suits.forEach(s => {
+  // 萬子は1と9のみ、筒・索は1〜9
+  const nums = s.name === '萬' ? [1, 9] : [1,2,3,4,5,6,7,8,9];
+  nums.forEach(n => {
+    for (let i = 0; i < 4; i++) {
+      // 5は全て赤ドラ（赤色表示）
+      const isAkaDora = (n === 5);
+      const color = isAkaDora ? 'red' : s.color;
+      const display = isAkaDora ? '⑤'.replace('⑤', `5`) : `${n}`;
+      TILES.push({ type: 'number', suit: s.name, num: n, display, sub: s.emoji, color, akaDora: isAkaDora });
+    }
+  });
+});
+
+// 字牌
+const honors = ['東','南','西','北','白','發','中'];
+const honorColors = { '中': 'red', '發': 'black', '白': 'black', '東':'black','南':'black','西':'black','北':'black' };
+honors.forEach(h => {
+  for (let i = 0; i < 4; i++) {
+    TILES.push({ type: 'honor', suit: h, num: 0, display: h, sub: '', color: honorColors[h] });
+  }
+});
+
+// ─────────────────────────────────────────
+//  ゲーム状態
+// ─────────────────────────────────────────
+let wall = [];
+let hand = [];        // { tile, id, selected, isTsumo }
+let discardPile = [];
+let tileIdCounter = 0;
+let hasTsumo = false;  // ツモ牌が手牌にある（捨てる前）
+let isRiichi = false;  // リーチ中フラグ
+
+function resetGame() {
+  wall = shuffle([...TILES]);
+  hand = [];
+  discardPile = [];
+  hasTsumo = false;
+  isRiichi = false;
+  // 最初の13枚配る
+  for (let i = 0; i < 13; i++) drawTile(false);
+  render();
+  updateStatus();
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function drawTile(markTsumo = true) {
+  if (wall.length === 0) return null;
+  const tile = wall.pop();
+  const entry = { tile, id: tileIdCounter++, selected: false, isTsumo: markTsumo };
+  hand.push(entry);
+  return entry;
+}
+
+// ─────────────────────────────────────────
+//  操作
+// ─────────────────────────────────────────
+function tsumo() {
+  if (wall.length === 0) return;
+  hand.forEach(h => h.isTsumo = false);
+  drawTile(true);
+  hasTsumo = true;
+  render();
+  updateStatus();
+  checkAgari();
+}
+
+function riichi() {
+  if (isRiichi) return;
+  const tiles13 = hand.map(h => h.tile);
+  if (!isTenpai(tiles13)) { alert('テンパイでないとリーチできません'); return; }
+  isRiichi = true;
+  render();
+  updateStatus();
+  // リーチ後は自動ツモ切りループ開始
+  riichiAutoLoop();
+}
+
+function riichiTsumogiri() {
+  // ツモ牌をそのまま捨てる
+  const tsumoEntry = hand.find(h => h.isTsumo);
+  if (!tsumoEntry) return;
+  discardPile.push(tsumoEntry.tile);
+  hand.splice(hand.indexOf(tsumoEntry), 1);
+  hand.forEach(h => { h.selected = false; h.isTsumo = false; });
+  hasTsumo = false;
+  render();
+  updateStatus();
+}
+
+function riichiAutoLoop() {
+  if (wall.length === 0) return;
+  // 1枚ツモ
+  hand.forEach(h => h.isTsumo = false);
+  drawTile(true);
+  hasTsumo = true;
+  render();
+  updateStatus();
+
+  const tiles = hand.map(h => h.tile);
+  if (isAgari(tiles)) {
+    // あがり！
+    checkAgari();
+  } else {
+    // ツモ切りして少し待ってから次へ
+    setTimeout(() => {
+      riichiTsumogiri();
+      if (wall.length > 0) {
+        setTimeout(riichiAutoLoop, 600);
+      }
+    }, 800);
+  }
+}
+
+function discard() {
+  if (isRiichi) return; // リーチ中は捨て牌変更不可
+  const sel = hand.filter(h => h.selected);
+  if (sel.length !== 1) return;
+  const idx = hand.indexOf(sel[0]);
+  discardPile.push(hand[idx].tile);
+  hand.splice(idx, 1);
+  hand.forEach(h => { h.selected = false; h.isTsumo = false; });
+  hasTsumo = false;
+  render();
+  updateStatus();
+}
+
+function selectTile(id) {
+  hand.forEach(h => {
+    if (h.id === id) h.selected = !h.selected;
+    else h.selected = false;
+  });
+  render();
+  document.getElementById('btnDiscard').disabled = !hand.some(h => h.selected);
+}
+
+function closeAgari() {
+  document.getElementById('agariOverlay').classList.remove('show');
+  // あがった後は新しいゲーム
+  resetGame();
+}
+
+
+// ─────────────────────────────────────────
+//  役判定
+// ─────────────────────────────────────────
+
+// 全面子分解パターンを列挙する（ [雀頭, [面子,...]] の配列）
+function getMeldPatterns(tiles) {
+  const sorted = sortTiles(tiles);
+  const results = [];
+
+  function tryJantai(arr, tried) {
+    for (let i = 0; i < arr.length - 1; i++) {
+      if (tileKey(arr[i]) !== tileKey(arr[i+1])) continue;
+      const k = tileKey(arr[i]);
+      if (tried.has(k)) continue;
+      tried.add(k);
+      const jantai = arr[i];
+      const rest = arr.filter((_, idx) => idx !== i && idx !== i+1);
+      const melds = [];
+      if (tryMelds(rest, melds)) {
+        results.push({ jantai, melds: [...melds] });
+      }
+    }
+  }
+
+  function tryMelds(arr, melds) {
+    if (arr.length === 0) return true;
+    const first = arr[0];
+    const fk = tileKey(first);
+
+    // 刻子
+    const sameIdx = [];
+    for (let i = 0; i < arr.length; i++) { if (tileKey(arr[i]) === fk) sameIdx.push(i); }
+    if (sameIdx.length >= 3) {
+      const rest = arr.filter((_, i) => !sameIdx.slice(0,3).includes(i));
+      const meld = { type: 'koutsu', tiles: sameIdx.slice(0,3).map(i => arr[i]) };
+      melds.push(meld);
+      if (tryMelds(rest, melds)) return true;
+      melds.pop();
+    }
+
+    // 順子
+    if (first.type === 'number') {
+      const n2 = fk + 1, n3 = fk + 2;
+      const i2 = arr.findIndex((t, i) => i > 0 && tileKey(t) === n2);
+      if (i2 !== -1) {
+        const i3 = arr.findIndex((t, i) => i !== 0 && i !== i2 && tileKey(t) === n3);
+        if (i3 !== -1) {
+          const rest = arr.filter((_, i) => i !== 0 && i !== i2 && i !== i3);
+          const meld = { type: 'shuntsu', tiles: [arr[0], arr[i2], arr[i3]] };
+          melds.push(meld);
+          if (tryMelds(rest, melds)) return true;
+          melds.pop();
+        }
+      }
+    }
+    return false;
+  }
+
+  tryJantai(sorted, new Set());
+  return results;
+}
+
+// ヤオ九牌かどうか
+function isYaochuu(tile) {
+  if (tile.type === 'honor') return true;
+  return tile.num === 1 || tile.num === 9;
+}
+
+// 全ての役を計算して返す
+function calcYaku(tiles, tsumoTile, riichi) {
+  const yaku = [];
+  let dora = 0;
+
+  // 赤ドラカウント
+  dora += tiles.filter(t => t.akaDora).length;
+
+  // 七対子
+  const sorted = sortTiles(tiles);
+  if (isChiitoitsu(sorted)) {
+    if (riichi) yaku.push({ name: 'リーチ', han: 1 });
+    yaku.push({ name: '七対子', han: 2 });
+    return { yaku, dora };
+  }
+
+  // 国士無双
+  if (isKokushi(sorted)) {
+    yaku.push({ name: '国士無双', han: 13 });
+    return { yaku, dora };
+  }
+
+  // 通常形：全パターンを試して役の多い組み合わせを採用
+  const patterns = getMeldPatterns(tiles);
+  if (patterns.length === 0) return { yaku: [{ name: '和了', han: 1 }], dora };
+
+  let bestYaku = null;
+  let bestHan = -1;
+
+  for (const pat of patterns) {
+    const y = calcYakuForPattern(pat, tiles, tsumoTile, riichi);
+    const total = y.reduce((s, x) => s + x.han, 0);
+    if (total > bestHan) { bestHan = total; bestYaku = y; }
+  }
+
+  return { yaku: bestYaku || [{ name: '和了', han: 0 }], dora };
+}
+
+function calcYakuForPattern(pat, tiles, tsumoTile, riichi) {
+  const yaku = [];
+  const { jantai, melds } = pat;
+  const allTiles = tiles;
+
+  // リーチ
+  if (riichi) yaku.push({ name: 'リーチ', han: 1 });
+
+  // タンヤオ：全牌が2〜8の数牌
+  const tanYao = allTiles.every(t => t.type === 'number' && t.num >= 2 && t.num <= 8);
+  if (tanYao) yaku.push({ name: 'タンヤオ', han: 1 });
+
+  // ピンフ：全面子が順子、雀頭が役牌でない、両面待ち
+  const allShuntsu = melds.every(m => m.type === 'shuntsu');
+  const jantaiNotYakuhai = !isYakuhai(jantai);
+  // 両面待ち：ツモ牌が順子の端でなければ両面
+  const pinfu = allShuntsu && jantaiNotYakuhai && isTwoSidedWait(melds, tsumoTile);
+  if (pinfu) yaku.push({ name: 'ピンフ', han: 1 });
+
+  // 役牌
+  // 三麻：東家固定。東=自風兼場風(2翻)、南西=客風(1翻)、北=全員共通役牌(1翻)、白發中(1翻)
+  const SEAT = '東'; // 東家固定
+  const ROUND = '東'; // 東場固定
+  const yakuhaiList = [
+    { suit: '白', han: 1 }, { suit: '發', han: 1 }, { suit: '中', han: 1 },
+    { suit: '北', han: 1 },
+    { suit: SEAT, han: SEAT === ROUND ? 2 : 1 }, // 東は自風兼場風で2翻
+    ...(['南','西'].filter(s => s !== SEAT && s !== ROUND).map(s => ({ suit: s, han: 1 }))),
+  ];
+  melds.forEach(m => {
+    if (m.type === 'koutsu' && m.tiles[0].type === 'honor') {
+      const suit = m.tiles[0].suit;
+      const yh = yakuhaiList.find(y => y.suit === suit);
+      if (yh) yaku.push({ name: suit + '役牌', han: yh.han });
+    }
+  });
+
+  // 一盃口：同じ順子が2組（門前のみ）
+  if (!riichi || true) { // 門前前提（今は全部門前）
+    const shuntsuKeys = melds.filter(m => m.type === 'shuntsu').map(m => m.tiles.map(tileKey).join('-'));
+    const seen = {};
+    let iipeiko = false;
+    shuntsuKeys.forEach(k => { seen[k] = (seen[k]||0)+1; if(seen[k]===2) iipeiko=true; });
+    if (iipeiko) yaku.push({ name: '一盃口', han: 1 });
+  }
+
+  // 三色同順：3つのスーツで同じ数字の順子
+  const shuntsus = melds.filter(m => m.type === 'shuntsu');
+  outer: for (let i = 0; i < shuntsus.length; i++) {
+    const base = shuntsus[i].tiles[0].num;
+    const suits = new Set(shuntsus.map(m => m.tiles[0].suit));
+    if (suits.has('萬') && suits.has('筒') && suits.has('索')) {
+      // 各スーツで同じ起点の順子があるか
+      const mans  = shuntsus.filter(m => m.tiles[0].suit==='萬' && m.tiles[0].num===base);
+      const pins  = shuntsus.filter(m => m.tiles[0].suit==='筒' && m.tiles[0].num===base);
+      const sous  = shuntsus.filter(m => m.tiles[0].suit==='索' && m.tiles[0].num===base);
+      if (mans.length && pins.length && sous.length) {
+        // 三麻では萬は1,9しかないため123/789のみ成立
+        yaku.push({ name: '三色同順', han: 2 });
+        break outer;
+      }
+    }
+  }
+
+  // 一気通貫：同スーツで123・456・789
+  const suits2 = ['萬','筒','索'];
+  for (const s of suits2) {
+    const ss = shuntsus.filter(m => m.tiles[0].suit === s);
+    const has123 = ss.some(m => m.tiles[0].num===1 && m.tiles[1].num===2 && m.tiles[2].num===3);
+    const has456 = ss.some(m => m.tiles[0].num===4 && m.tiles[1].num===5 && m.tiles[2].num===6);
+    const has789 = ss.some(m => m.tiles[0].num===7 && m.tiles[1].num===8 && m.tiles[2].num===9);
+    if (has123 && has456 && has789) { yaku.push({ name: '一気通貫', han: 2 }); break; }
+  }
+
+  // チャンタ：全面子と雀頭にヤオ九牌を含む、かつ順子を含む
+  const chanta = melds.every(m => m.tiles.some(isYaochuu)) && isYaochuu(jantai) && melds.some(m => m.type === 'shuntsu');
+  if (chanta) {
+    // 混全帯么九：字牌を含む
+    const hasHonor = allTiles.some(t => t.type === 'honor');
+    // 純全帯么九：字牌を含まない
+    if (!hasHonor) {
+      yaku.push({ name: '純全帯么九', han: 3 });
+    } else {
+      yaku.push({ name: '混全帯么九', han: 2 });
+    }
+  }
+
+  if (yaku.length === 0) yaku.push({ name: '役なし', han: 0 });
+  return yaku;
+}
+
+// 役牌かどうか（雀頭判定用）
+function isYakuhai(tile) {
+  if (tile.type !== 'honor') return false;
+  return ['白','發','中','東','北'].includes(tile.suit); // 東家なので東は役牌
+}
+
+// 両面待ちかどうか
+function isTwoSidedWait(melds, tsumoTile) {
+  if (!tsumoTile || tsumoTile.type !== 'number') return false;
+  for (const m of melds) {
+    if (m.type !== 'shuntsu') continue;
+    const ns = m.tiles.map(t => t.num).sort((a,b)=>a-b);
+    // ツモ牌が面子の端かつカンチャンでない
+    if (tsumoTile.suit === m.tiles[0].suit) {
+      if (tsumoTile.num === ns[0] && ns[0] !== 7) return true; // 下端（1,2,3 → 1待ちはペンチャン除く）
+      if (tsumoTile.num === ns[2] && ns[2] !== 3) return true; // 上端
+    }
+  }
+  return false;
+}
+
+// ─────────────────────────────────────────
+//  あがり判定
+// ─────────────────────────────────────────
+
+// 牌をキーに変換（ソート用）
+function tileKey(tile) {
+  if (tile.type === 'number') {
+    const s = { '萬': 0, '筒': 1, '索': 2 };
+    return s[tile.suit] * 10 + tile.num;
+  } else {
+    const h = ['東','南','西','北','白','發','中'];
+    return 30 + h.indexOf(tile.suit);
+  }
+}
+
+function sortTiles(tiles) {
+  return [...tiles].sort((a, b) => tileKey(a) - tileKey(b));
+}
+
+// 14枚でのあがり判定（七対子・国士も含む）
+function isAgari(tiles) {
+  if (tiles.length !== 14) return false;
+  const sorted = sortTiles(tiles);
+  if (isChiitoitsu(sorted)) return { agari: true, yaku: '七対子' };
+  if (isKokushi(sorted))    return { agari: true, yaku: '国士無双' };
+  if (isNormal(sorted))     return { agari: true, yaku: '和了' };
+  return false;
+}
+
+// 七対子
+function isChiitoitsu(sorted) {
+  if (sorted.length !== 14) return false;
+  for (let i = 0; i < 14; i += 2) {
+    if (tileKey(sorted[i]) !== tileKey(sorted[i+1])) return false;
+  }
+  // 7種類チェック
+  const keys = new Set(sorted.map(tileKey));
+  return keys.size === 7;
+}
+
+// 国士無双
+function isKokushi(sorted) {
+  const required = [
+    {type:'number',suit:'萬',num:1},{type:'number',suit:'萬',num:9},
+    {type:'number',suit:'筒',num:1},{type:'number',suit:'筒',num:9},
+    {type:'number',suit:'索',num:1},{type:'number',suit:'索',num:9},
+    {type:'honor',suit:'東'},{type:'honor',suit:'南'},
+    {type:'honor',suit:'西'},{type:'honor',suit:'北'},
+    {type:'honor',suit:'白'},{type:'honor',suit:'發'},{type:'honor',suit:'中'},
+  ];
+  const keys = sorted.map(tileKey);
+  const reqKeys = required.map(tileKey);
+  for (const rk of reqKeys) {
+    if (!keys.includes(rk)) return false;
+  }
+  return true;
+}
+
+// 通常あがり：雀頭1組 + 面子4組
+function isNormal(sorted) {
+  // 雀頭候補を試す
+  const keyArr = sorted.map(tileKey);
+  const tried = new Set();
+  for (let i = 0; i < sorted.length - 1; i++) {
+    if (keyArr[i] !== keyArr[i+1]) continue;
+    const k = keyArr[i];
+    if (tried.has(k)) continue;
+    tried.add(k);
+    const rest = [...sorted];
+    rest.splice(i+1, 1);
+    rest.splice(i, 1);
+    if (canMeld(rest)) return true;
+  }
+  return false;
+}
+
+// 残り牌を全て面子に分解できるか
+function canMeld(tiles) {
+  if (tiles.length === 0) return true;
+  const arr = sortTiles(tiles);
+  // 先頭牌を含む刻子か順子を探す
+  const first = arr[0];
+  const fk = tileKey(first);
+
+  // 刻子試行
+  const sameIdx = [0];
+  for (let i = 1; i < arr.length; i++) {
+    if (tileKey(arr[i]) === fk) sameIdx.push(i);
+  }
+  if (sameIdx.length >= 3) {
+    const rest = arr.filter((_, i) => !sameIdx.slice(0,3).includes(i));
+    if (canMeld(rest)) return true;
+  }
+
+  // 順子試行（数牌のみ）
+  if (first.type === 'number') {
+    const n2 = fk + 1, n3 = fk + 2;
+    const i2 = arr.findIndex((t, i) => i > 0 && tileKey(t) === n2);
+    if (i2 !== -1) {
+      const i3 = arr.findIndex((t, i) => i !== 0 && i !== i2 && tileKey(t) === n3);
+      if (i3 !== -1) {
+        const rest = arr.filter((_, i) => i !== 0 && i !== i2 && i !== i3);
+        if (canMeld(rest)) return true;
+      }
+    }
+  }
+
+  return false;
+}
+
+// テンパイ判定（13枚）
+function isTenpai(tiles) {
+  if (tiles.length !== 13) return false;
+  // 全牌種を試してどれかであがれるか
+  const allKeys = new Set(TILES.map(tileKey));
+  for (const k of allKeys) {
+    const dummy = TILES.find(t => tileKey(t) === k);
+    if (!dummy) continue;
+    const test = [...tiles, dummy];
+    if (isAgari(test)) return true;
+  }
+  return false;
+}
+
+// ─────────────────────────────────────────
+//  状態更新
+// ─────────────────────────────────────────
+function updateStatus() {
+  const badge = document.getElementById('statusBadge');
+  const hint  = document.getElementById('hint');
+
+  if (hand.length === 14) {
+    // ツモ後 → あがり判定はcheckAgariで
+    const t = hand.map(h => h.tile);
+    if (isAgari(t)) {
+      badge.textContent = '和了！';
+      badge.className = 'status-badge agari';
+      hint.textContent = '上がっています！捨て牌を選んで「捨てる」か確認してください';
+    } else if (isTenpai(hand.filter(h => !h.isTsumo).map(h => h.tile))) {
+      badge.textContent = 'テンパイ';
+      badge.className = 'status-badge tenpai';
+      hint.textContent = '捨てる牌をクリックして選んでください';
+    } else {
+      badge.textContent = '捨て牌選択';
+      badge.className = 'status-badge';
+      hint.textContent = '捨てる牌をクリックして選んでください';
+    }
+  } else if (hand.length === 13) {
+    if (isTenpai(hand.map(h => h.tile))) {
+      badge.textContent = 'テンパイ';
+      badge.className = 'status-badge tenpai';
+      hint.textContent = '「ツモ」ボタンで牌を引いてください（テンパイ中！）';
+    } else {
+      badge.textContent = '13枚';
+      badge.className = 'status-badge';
+      hint.textContent = '「ツモ」ボタンで牌を引いてください';
+    }
+  } else {
+    badge.textContent = '待機中';
+    badge.className = 'status-badge';
+    hint.textContent = '「ツモ」ボタンで牌を引いてください';
+  }
+
+  document.getElementById('wallCount').textContent = wall.length;
+  document.getElementById('btnTsumo').disabled = (hand.length >= 14 || wall.length === 0);
+
+  // リーチボタン：13枚でテンパイ中かつ未リーチ時のみ有効
+  const btnRiichi = document.getElementById('btnRiichi');
+  if (isRiichi) {
+    btnRiichi.disabled = true;
+    btnRiichi.textContent = 'リーチ中';
+    btnRiichi.classList.add('active');
+  } else {
+    const canRiichi = hand.length === 13 && isTenpai(hand.map(h => h.tile));
+    btnRiichi.disabled = !canRiichi;
+    btnRiichi.textContent = 'リーチ';
+    btnRiichi.classList.remove('active');
+  }
+}
+
+function checkAgari() {
+  if (hand.length !== 14) return;
+  const tiles = hand.map(h => h.tile);
+  const result = isAgari(tiles);
+  if (result) {
+    const tsumoTile = hand.find(h => h.isTsumo)?.tile || null;
+    const yakuResult = calcYaku(tiles, tsumoTile, isRiichi);
+    setTimeout(() => {
+      const el = document.getElementById('agariYaku');
+      el.innerHTML = '';
+      // 役一覧
+      yakuResult.yaku.forEach(y => {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;justify-content:space-between;gap:32px;margin:2px 0';
+        const name = document.createElement('span');
+        name.textContent = y.name;
+        const han = document.createElement('span');
+        han.textContent = y.han + '翻';
+        han.style.color = 'var(--gold)';
+        row.appendChild(name);
+        row.appendChild(han);
+        el.appendChild(row);
+      });
+      // ドラ
+      if (yakuResult.dora > 0) {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;justify-content:space-between;gap:32px;margin:2px 0';
+        const name = document.createElement('span'); name.textContent = '赤ドラ';
+        const han = document.createElement('span'); han.textContent = yakuResult.dora + '翻'; han.style.color='#ff7b6b';
+        row.appendChild(name); row.appendChild(han);
+        el.appendChild(row);
+      }
+      // 合計
+      const total = yakuResult.yaku.reduce((s,y) => s+y.han, 0) + yakuResult.dora;
+      const sep = document.createElement('div');
+      sep.style.cssText = 'border-top:1px solid rgba(201,168,76,0.3);margin:10px 0 6px';
+      el.appendChild(sep);
+      const totalRow = document.createElement('div');
+      totalRow.style.cssText = 'display:flex;justify-content:space-between;gap:32px;font-weight:700';
+      const tl = document.createElement('span'); tl.textContent = '合計';
+      const th = document.createElement('span'); th.textContent = total + '翻'; th.style.color='var(--gold-light)';
+      totalRow.appendChild(tl); totalRow.appendChild(th);
+      el.appendChild(totalRow);
+
+      document.getElementById('agariOverlay').classList.add('show');
+    }, 300);
+  }
+}
+
+// ─────────────────────────────────────────
+//  描画
+// ─────────────────────────────────────────
+function renderTile(entry) {
+  const { tile, id, selected, isTsumo } = entry;
+  const div = document.createElement('div');
+  div.className = 'tile' + (selected ? ' selected' : '') + (isTsumo ? ' tsumo-tile' : '');
+  div.onclick = () => { if (hasTsumo || hand.length === 14) selectTile(id); };
+
+  const main = document.createElement('div');
+  main.className = 'tile-main' + (tile.color === 'red' ? ' red' : '');
+  main.textContent = tile.display;
+
+  const sub = document.createElement('div');
+  sub.className = 'tile-sub';
+  sub.textContent = tile.sub;
+
+  div.appendChild(main);
+  div.appendChild(sub);
+
+  if (tile.akaDora) {
+    const aka = document.createElement('div');
+    aka.className = 'tile-aka';
+    aka.textContent = '赤';
+    div.appendChild(aka);
+  }
+
+  return div;
+}
+
+function render() {
+  const handEl = document.getElementById('handTiles');
+  handEl.innerHTML = '';
+
+  const sorted13 = hand
+    .filter(h => !h.isTsumo)
+    .sort((a, b) => tileKey(a.tile) - tileKey(b.tile));
+  const tsumoEntry = hand.find(h => h.isTsumo);
+
+  sorted13.forEach(entry => handEl.appendChild(renderTile(entry)));
+
+  if (tsumoEntry) {
+    const div = document.createElement('div');
+    div.className = 'hand-divider';
+    handEl.appendChild(div);
+    handEl.appendChild(renderTile(tsumoEntry));
+  }
+
+  const discardEl = document.getElementById('discardTiles');
+  discardEl.innerHTML = '';
+  discardPile.forEach(tile => {
+    const div = document.createElement('div');
+    div.className = 'discard-tile';
+    const main = document.createElement('div');
+    main.className = 'tile-main' + (tile.color === 'red' ? ' red' : '');
+    main.textContent = tile.display;
+    const sub = document.createElement('div');
+    sub.className = 'tile-sub';
+    sub.textContent = tile.sub;
+    div.appendChild(main);
+    div.appendChild(sub);
+    discardEl.appendChild(div);
+  });
+
+  document.getElementById('btnDiscard').disabled = !hand.some(h => h.selected);
+}
+
+// ─────────────────────────────────────────
+//  初期化
+// ─────────────────────────────────────────
+resetGame();
+</script>
+</body>
+</html>
