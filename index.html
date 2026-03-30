@@ -454,6 +454,62 @@
     letter-spacing: 0.05em;
   }
 
+  /* ── ツモボタン ── */
+  .btn-tsumo {
+    background: linear-gradient(135deg, #2a5a20 0%, #1a3a10 100%);
+    color: #a8e890;
+    border: 1px solid rgba(120,220,80,0.4);
+    box-shadow: 0 3px 0 #0e2008, 0 5px 12px rgba(0,0,0,0.3);
+  }
+  .btn-tsumo:not(:disabled):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 0 #0e2008, 0 8px 18px rgba(0,0,0,0.4);
+  }
+  .btn-tsumo.active {
+    background: linear-gradient(135deg, #4a9a30 0%, #2a6a18 100%);
+    color: #d0ffb0;
+    border-color: rgba(160,255,100,0.7);
+    box-shadow: 0 3px 0 #0e2008, 0 5px 12px rgba(0,0,0,0.3), 0 0 18px rgba(100,220,50,0.45);
+    animation: pulse-green 1s ease infinite;
+  }
+  @keyframes pulse-green {
+    0%, 100% { box-shadow: 0 3px 0 #0e2008, 0 5px 12px rgba(0,0,0,0.3), 0 0 18px rgba(100,220,50,0.45); }
+    50%       { box-shadow: 0 3px 0 #0e2008, 0 5px 12px rgba(0,0,0,0.3), 0 0 32px rgba(100,220,50,0.75); }
+  }
+
+  /* ── カンボタン ── */
+  .btn-kan {
+    background: linear-gradient(135deg, #1a3060 0%, #0e2040 100%);
+    color: #8ab0ff;
+    border: 1px solid rgba(100,150,240,0.5);
+    box-shadow: 0 3px 0 #091428, 0 5px 12px rgba(0,0,0,0.3);
+  }
+  .btn-kan:not(:disabled):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 0 #091428, 0 8px 18px rgba(0,0,0,0.4);
+  }
+
+  /* ── 暗槓エリア ── */
+  .kan-area {
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid rgba(201,168,76,0.15);
+  }
+  .kan-tiles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .kan-set {
+    display: flex;
+    gap: 3px;
+    padding: 5px 7px;
+    background: rgba(0,0,0,0.25);
+    border: 1px solid rgba(100,150,240,0.3);
+    border-radius: 6px;
+  }
+
   /* ── リーチ宣言中の牌ハイライト ── */
   .tile.riichi-invalid {
     opacity: 0.35;
@@ -598,6 +654,12 @@
     <div class="hint" id="hint"></div>
   </div>
 
+  <!-- 暗槓牌 -->
+  <div class="kan-area" id="kanArea" style="display:none">
+    <div class="section-label">暗槓</div>
+    <div class="kan-tiles" id="kanTiles"></div>
+  </div>
+
   <!-- 捨て牌 -->
   <div class="discard-area">
     <div class="section-label">捨て牌</div>
@@ -607,6 +669,8 @@
   <!-- 操作ボタン -->
   <div class="controls">
     <button class="btn btn-discard" id="btnDiscard" disabled onclick="discard()">捨てる</button>
+    <button class="btn btn-tsumo" id="btnTsumo" disabled onclick="declareWin()">ツモ</button>
+    <button class="btn btn-kan" id="btnKan" disabled onclick="declareKan()">カン</button>
     <button class="btn btn-riichi" id="btnRiichi" disabled onclick="riichi()">リーチ</button>
     <button class="btn btn-reset" onclick="resetGame()">最初から</button>
   </div>
@@ -692,6 +756,9 @@ let isRiichiPending = false;  // リーチ宣言済み・捨て牌未選択
 let doraIndicators = [];    // 表ドラ表示牌
 let uraDoraIndicators = []; // 裏ドラ表示牌（リーチあがり時に公開）
 let junme = 0;              // 巡目カウンター
+let kans = [];          // 暗槓 [{tiles:[t1,t2,t3,t4]}]
+let isRinshan = false;  // 嶺上牌フラグ
+let isIppatsu = false;  // 一発フラグ
 
 function resetGame() {
   wall = shuffle([...TILES]);
@@ -703,6 +770,9 @@ function resetGame() {
   isRiichi = false;
   isRiichiPending = false;
   junme = 0;
+  kans = [];
+  isRinshan = false;
+  isIppatsu = false;
   document.getElementById('uraDoraSection').style.display = 'none';
   for (let i = 0; i < 13; i++) drawTile(false);
   render();
@@ -712,9 +782,10 @@ function resetGame() {
 
 function scheduleAutoTsumo(delay = 500) {
   if (isRiichi || isRiichiPending) return;
-  if (hand.length >= 14 || wall.length === 0) return;
+  const target = agariSize();
+  if (hand.length >= target || wall.length === 0) return;
   setTimeout(() => {
-    if (hand.length < 14 && wall.length > 0 && !isRiichi && !isRiichiPending) tsumo();
+    if (hand.length < agariSize() && wall.length > 0 && !isRiichi && !isRiichiPending) tsumo();
   }, delay);
 }
 
@@ -740,12 +811,12 @@ function drawTile(markTsumo = true) {
 function tsumo() {
   if (wall.length === 0) return;
   hand.forEach(h => h.isTsumo = false);
+  isRinshan = false;
   drawTile(true);
   hasTsumo = true;
   junme++;
   render();
   updateStatus();
-  checkAgari();
 }
 
 // 14枚からどれを捨てればテンパイになるかのインデックス一覧
@@ -758,9 +829,50 @@ function getTenpaiDiscards(handEntries) {
   return result;
 }
 
+// 暗槓可能グループを返す
+function canDeclareKan() {
+  if (!hasTsumo || isRiichi || isRiichiPending) return [];
+  const groups = {};
+  hand.forEach(h => {
+    const k = tileKey(h.tile);
+    if (!groups[k]) groups[k] = [];
+    groups[k].push(h);
+  });
+  return Object.values(groups).filter(arr => arr.length === 4);
+}
+
+// 暗槓宣言
+function declareKan() {
+  const groups = canDeclareKan();
+  if (groups.length === 0) return;
+  const group = groups[0];
+
+  // 手牌から4枚除去してkansへ
+  group.forEach(e => hand.splice(hand.indexOf(e), 1));
+  kans.push({ tiles: group.map(e => e.tile) });
+
+  // 新ドラ表示牌を壁牌末尾から追加（カンドラ）
+  if (wall.length > 1) doraIndicators.push(wall.pop());
+  // カン裏ドラ表示牌も追加（リーチあがり時に公開）
+  if (wall.length > 1) uraDoraIndicators.push(wall.pop());
+
+  // 嶺上牌ツモ
+  if (wall.length > 0) {
+    const rinTile = wall.pop();
+    const entry = { tile: rinTile, id: tileIdCounter++, selected: false, isTsumo: true };
+    hand.push(entry);
+    isRinshan = true;
+    hasTsumo = true;
+    junme++;
+  }
+
+  render();
+  updateStatus();
+}
+
 function riichi() {
   if (isRiichi || isRiichiPending) return;
-  if (hand.length !== 14) return;
+  if (hand.length !== agariSize()) return;
   const validIdxs = getTenpaiDiscards(hand);
   if (validIdxs.length === 0) return;
   isRiichiPending = true;
@@ -796,11 +908,12 @@ function riichiAutoLoop() {
 
   const tiles = hand.map(h => h.tile);
   if (isAgari(tiles)) {
-    // あがり！
+    // リーチ中あがり → 自動和了
     checkAgari();
   } else {
     // ツモ切りして少し待ってから次へ
     setTimeout(() => {
+      isIppatsu = false;
       riichiTsumogiri();
       if (wall.length > 0) {
         setTimeout(riichiAutoLoop, 600);
@@ -823,6 +936,7 @@ function discard() {
     hasTsumo = false;
     isRiichi = true;
     isRiichiPending = false;
+    isIppatsu = true;
     render();
     updateStatus();
     riichiAutoLoop();
@@ -833,6 +947,7 @@ function discard() {
   hand.splice(idx, 1);
   hand.forEach(h => { h.selected = false; h.isTsumo = false; });
   hasTsumo = false;
+  isRinshan = false;
   render();
   updateStatus();
   scheduleAutoTsumo(600);
@@ -846,6 +961,12 @@ function selectTile(id) {
   hand.forEach(h => { h.selected = h.id === id ? !h.selected : false; });
   render();
   document.getElementById('btnDiscard').disabled = !hand.some(h => h.selected);
+}
+
+// ツモ和了宣言
+function declareWin() {
+  if (!isAgari(hand.map(h => h.tile))) return;
+  checkAgari();
 }
 
 function closeAgari() {
@@ -965,7 +1086,16 @@ function calcYaku(tiles, tsumoTile, riichi) {
   const sorted = sortTiles(tiles);
   if (isChiitoitsu(sorted)) {
     if (riichi) yaku.push({ name: 'リーチ', han: 1 });
+    if (isIppatsu) yaku.push({ name: '一発', han: 1 });
+    if (isRinshan) yaku.push({ name: '嶺上開花', han: 1 });
     yaku.push({ name: '七対子', han: 2 });
+    // 混一色・清一色
+    const chiSuits = new Set(sorted.filter(t => t.type === 'number').map(t => t.suit));
+    const chiHonor = sorted.some(t => t.type === 'honor');
+    if (chiSuits.size === 1) {
+      if (chiHonor) yaku.push({ name: '混一色', han: 3 });
+      else          yaku.push({ name: '清一色', han: 6 });
+    }
     return { yaku, dora };
   }
 
@@ -1078,6 +1208,31 @@ function calcYakuForPattern(pat, tiles, tsumoTile, riichi) {
     }
   }
 
+  // 一発
+  if (isIppatsu) yaku.push({ name: '一発', han: 1 });
+
+  // 嶺上開花
+  if (isRinshan) yaku.push({ name: '嶺上開花', han: 1 });
+
+  // 混一色・清一色
+  const numSuits = new Set(allTiles.filter(t => t.type === 'number').map(t => t.suit));
+  const hasHonorTile = allTiles.some(t => t.type === 'honor');
+  if (numSuits.size === 1) {
+    if (hasHonorTile) yaku.push({ name: '混一色', han: 3 });
+    else              yaku.push({ name: '清一色', han: 6 });
+  }
+
+  // 大三元・小三元
+  const dragons = ['白', '發', '中'];
+  const dragonKoutsu = dragons.filter(d =>
+    melds.some(m => m.type === 'koutsu' && m.tiles[0].type === 'honor' && m.tiles[0].suit === d)
+  );
+  if (dragonKoutsu.length === 3) {
+    yaku.push({ name: '大三元', han: 13 });
+  } else if (dragonKoutsu.length === 2 && jantai.type === 'honor' && dragons.includes(jantai.suit)) {
+    yaku.push({ name: '小三元', han: 2 });
+  }
+
   if (yaku.length === 0) yaku.push({ name: '役なし', han: 0 });
   return yaku;
 }
@@ -1122,12 +1277,16 @@ function sortTiles(tiles) {
   return [...tiles].sort((a, b) => tileKey(a) - tileKey(b));
 }
 
-// 14枚でのあがり判定（七対子・国士も含む）
+// あがり時の期待hand枚数（カン数に応じて変化: 14, 11, 8, 5）
+function agariSize() { return 14 - kans.length * 3; }
+function tenpaiSize() { return 13 - kans.length * 3; }
+
+// あがり判定（カン対応）
 function isAgari(tiles) {
-  if (tiles.length !== 14) return false;
+  if (tiles.length !== agariSize()) return false;
   const sorted = sortTiles(tiles);
-  if (isChiitoitsu(sorted)) return { agari: true, yaku: '七対子' };
-  if (isKokushi(sorted))    return { agari: true, yaku: '国士無双' };
+  if (kans.length === 0 && isChiitoitsu(sorted)) return { agari: true, yaku: '七対子' };
+  if (kans.length === 0 && isKokushi(sorted))    return { agari: true, yaku: '国士無双' };
   if (isNormal(sorted))     return { agari: true, yaku: '和了' };
   return false;
 }
@@ -1213,9 +1372,9 @@ function canMeld(tiles) {
   return false;
 }
 
-// テンパイ判定（13枚）
+// テンパイ判定（カン対応）
 function isTenpai(tiles) {
-  if (tiles.length !== 13) return false;
+  if (tiles.length !== tenpaiSize()) return false;
   // 全牌種を試してどれかであがれるか
   const allKeys = new Set(TILES.map(tileKey));
   for (const k of allKeys) {
@@ -1238,12 +1397,14 @@ function updateStatus() {
     badge.textContent = 'リーチ宣言';
     badge.className = 'status-badge tenpai';
     hint.textContent = '光っている牌を選んで「捨てる」でリーチ確定';
-  } else if (hand.length === 14) {
+  } else if (hand.length === agariSize()) {
     const t = hand.map(h => h.tile);
     if (isAgari(t)) {
       badge.textContent = '和了！';
       badge.className = 'status-badge agari';
-      hint.textContent = '上がっています！';
+      hint.textContent = isRiichi
+        ? '【ツモ】ボタンで和了宣言'
+        : '【ツモ】で和了宣言 ／ 牌を選んで【捨てる】で続行';
     } else if (isTenpai(hand.filter(h => !h.isTsumo).map(h => h.tile))) {
       badge.textContent = 'テンパイ';
       badge.className = 'status-badge tenpai';
@@ -1253,7 +1414,7 @@ function updateStatus() {
       badge.className = 'status-badge';
       hint.textContent = '捨てる牌を選んでください';
     }
-  } else if (hand.length === 13) {
+  } else if (hand.length === tenpaiSize()) {
     badge.textContent = 'ツモ待ち';
     badge.className = 'status-badge';
     hint.textContent = '自動でツモります…';
@@ -1266,6 +1427,18 @@ function updateStatus() {
   document.getElementById('wallCount').textContent = wall.length;
   document.getElementById('junmeLabel').textContent = junme + '巡目';
 
+  // ツモボタン（リーチ中は自動和了のため不要・非リーチ時のみ有効）
+  const btnTsumo = document.getElementById('btnTsumo');
+  if (btnTsumo) {
+    const canWin = !isRiichi && hand.length === agariSize() && !!isAgari(hand.map(h => h.tile));
+    btnTsumo.disabled = !canWin;
+    btnTsumo.classList.toggle('active', canWin);
+  }
+
+  // カンボタン
+  const btnKan = document.getElementById('btnKan');
+  if (btnKan) btnKan.disabled = canDeclareKan().length === 0;
+
   // リーチボタン：14枚でテンパイ捨て牌が存在する場合に有効
   const btnRiichi = document.getElementById('btnRiichi');
   if (isRiichi) {
@@ -1277,7 +1450,7 @@ function updateStatus() {
     btnRiichi.textContent = 'リーチ宣言中';
     btnRiichi.classList.add('active');
   } else {
-    const canRiichi = hand.length === 14 && !isAgari(hand.map(h => h.tile)) && getTenpaiDiscards(hand).length > 0;
+    const canRiichi = hand.length === agariSize() && !isAgari(hand.map(h => h.tile)) && getTenpaiDiscards(hand).length > 0;
     btnRiichi.disabled = !canRiichi;
     btnRiichi.textContent = 'リーチ';
     btnRiichi.classList.remove('active');
@@ -1285,7 +1458,7 @@ function updateStatus() {
 }
 
 function checkAgari() {
-  if (hand.length !== 14) return;
+  if (hand.length !== agariSize()) return;
   const tiles = hand.map(h => h.tile);
   const result = isAgari(tiles);
   if (!result) return;
@@ -1393,7 +1566,7 @@ function renderTile(entry) {
   if (isRiichiPending) cls += riichiValid ? ' riichi-valid' : ' riichi-invalid';
   const div = document.createElement('div');
   div.className = cls;
-  div.onclick = () => { if (hasTsumo || hand.length === 14) selectTile(id); };
+  div.onclick = () => { if (hasTsumo || hand.length === agariSize()) selectTile(id); };
 
   const main = document.createElement('div');
   main.className = 'tile-main' + (tile.color === 'red' ? ' red' : '');
@@ -1449,6 +1622,21 @@ function renderDoraIndicators() {
   });
 }
 
+function renderKans() {
+  const area = document.getElementById('kanArea');
+  const tilesEl = document.getElementById('kanTiles');
+  if (!area) return;
+  if (kans.length === 0) { area.style.display = 'none'; return; }
+  area.style.display = '';
+  tilesEl.innerHTML = '';
+  kans.forEach(k => {
+    const set = document.createElement('div');
+    set.className = 'kan-set';
+    k.tiles.forEach(tile => set.appendChild(renderSmallTile(tile)));
+    tilesEl.appendChild(set);
+  });
+}
+
 function render() {
   const handEl = document.getElementById('handTiles');
   handEl.innerHTML = '';
@@ -1484,6 +1672,7 @@ function render() {
   });
 
   document.getElementById('btnDiscard').disabled = !hand.some(h => h.selected);
+  renderKans();
   renderDoraIndicators();
 }
 
